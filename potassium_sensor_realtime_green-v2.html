@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>칼륨(K⁺) 전위차 이온 센서 실시간 생리·전기화학 통합 대시보드</title>
+  <style>
+    :root {
+      --bg: #ecfdf5;
+      --bg-subtle: #f0fdf4;
+      --card: #ffffff;
+      --text: #064e3b;
+      --text-dark: #0f172a;
+      --muted: #374151;
+      --border: #a7f3d0;
+      --primary: #059669;
+      --primary-dark: #065f46;
+      --primary-light: #d1fae5;
+      --accent-blue: #2563eb;
+      --safe-bg: #dcfce7;
+      --safe-border: #16a34a;
+      --safe-text: #14532d;
+      --danger-bg: #fef2f2;
+      --danger-border: #dc2626;
+      --danger-text: #991b1b;
+      --warn-bg: #fffbeb;
+      --warn-border: #d97706;
+      --warn-text: #92400e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-dark);
+      padding: 18px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1540px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #065f46, #10b981);
+      color: #ffffff;
+      padding: 18px 26px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(6, 95, 70, 0.16);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    header h1 {
+      font-size: 1.42rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.88rem;
+      color: #d1fae5;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: all 0.2s ease;
+    }
+
+    .live-btn.active {
+      background: #ffffff;
+      color: #065f46;
+      border-color: #ffffff;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .live-btn.active .pulse-dot {
+      background: #ef4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.22);
+      animation: blink 1.2s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .reset-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: transparent;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 325px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1160px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(6, 95, 70, 0.05);
+    }
+
+    .sidebar h2 {
+      font-size: 1.0rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sidebar-desc {
+      font-size: 0.77rem;
+      color: #4b5563;
+      margin-bottom: 11px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 13px;
+    }
+
+    .preset-btn {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #065f46;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .preset-btn:hover {
+      background: #d1fae5;
+    }
+
+    .control-group {
+      margin-bottom: 14px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #1f2937;
+    }
+
+    .control-val {
+      background: var(--primary-light);
+      color: #065f46;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 0.84rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      background: #f0fdf4;
+    }
+
+    .help-text {
+      font-size: 0.74rem;
+      color: #4b5563;
+      margin-top: 3px;
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid #d1fae5;
+      margin: 13px 0;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: #f0fdf4;
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #065f46;
+      margin-bottom: 8px;
+    }
+
+    .toggle-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .rosenthal-badge {
+      background: #ecfdf5;
+      border: 1px dashed #34d399;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.75rem;
+      color: #065f46;
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.48fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .charts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      color: #064e3b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .live-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.79rem;
+      margin-bottom: 9px;
+      color: #374151;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .swatch-line-dashed {
+      width: 18px;
+      height: 0;
+      border-top: 2.5px dashed #94a3b8;
+    }
+
+    .swatch-line-amber {
+      width: 18px;
+      height: 0;
+      border-top: 2.5px dashed #f59e0b;
+    }
+
+    .swatch-line-solid {
+      width: 18px;
+      height: 3px;
+      background: #2563eb;
+    }
+
+    .swatch-line-green {
+      width: 18px;
+      height: 3px;
+      background: #059669;
+    }
+
+    .swatch-safe {
+      width: 15px;
+      height: 13px;
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px dashed #059669;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 295px;
+      background: #f8fafc;
+      border: 1px solid #d1fae5;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .canvas-wrapper.realtime {
+      height: 255px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .metrics-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .metrics-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .metric-box {
+      background: #f0fdf4;
+      border: 1px solid #d1fae5;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      color: #4b5563;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .metric-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-sub {
+      font-size: 0.73rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .formula-footer {
+      margin-top: 12px;
+      background: #ecfdf5;
+      border-left: 4px solid #059669;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.79rem;
+      color: #064e3b;
+      line-height: 1.5;
+    }
+
+    .status-banner {
+      border-radius: 16px;
+      padding: 20px 16px;
+      text-align: center;
+      margin: 12px 0;
+      transition: all 0.2s ease;
+    }
+
+    .status-safe {
+      background-color: var(--safe-bg);
+      border: 3px solid var(--safe-border);
+      color: var(--safe-text);
+    }
+
+    .status-danger {
+      background-color: var(--danger-bg);
+      border: 3px solid var(--danger-border);
+      color: var(--danger-text);
+      animation: pulseDanger 1.5s infinite;
+    }
+
+    @keyframes pulseDanger {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.38); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    .status-icon {
+      font-size: 2.2rem;
+      margin-bottom: 4px;
+    }
+
+    .status-title {
+      font-size: 2.1rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      line-height: 1.1;
+    }
+
+    .status-sub {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .status-divider {
+      border: 0;
+      border-top: 1px solid currentColor;
+      opacity: 0.28;
+      margin: 11px 0;
+    }
+
+    .status-reading {
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-box {
+      padding: 13px 15px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      line-height: 1.52;
+      margin-bottom: 10px;
+    }
+
+    .detail-safe {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+
+    .detail-danger {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .misdiag-box {
+      background: var(--warn-bg);
+      border: 1px solid #fcd34d;
+      border-left: 4px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 11px 13px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🧪 칼륨(K⁺) 전위차 이온 센서 실시간 생리·전기화학 통합 대시보드</h1>
+        <p>실시간 [K⁺] 추이 · Nernst vs Nikolsky-Eisenman 검량선 · 온도-혈액 pH 물리화학(Rosenthal) 연동 시뮬레이터</p>
+      </div>
+      <div class="header-actions">
+        <button id="liveToggleBtn" class="live-btn active" type="button">
+          <span class="pulse-dot"></span>
+          <span id="liveToggleText">실시간 스트리밍 ON</span>
+        </button>
+        <button id="resetBtn" class="reset-btn" type="button">초기화</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- 사이드바 제어 패널 -->
+      <aside class="card sidebar">
+        <h2>🧬 1. 체내 생리 인자 (실제 [K⁺] 변화)</h2>
+        <div class="sidebar-desc">혈액 pH와 신장 배설률 변화에 따라 실제 혈중 [K⁺] 농도가 실시간 이동합니다.</div>
+
+        <div class="preset-grid">
+          <button class="preset-btn" type="button" onclick="applyPreset(7.40, 100, 37.0)">✅ 정상 상태</button>
+          <button class="preset-btn" type="button" onclick="applyPreset(7.20, 100, 37.0)">⚠️ 대사성 산증</button>
+          <button class="preset-btn" type="button" onclick="applyPreset(7.35, 35, 37.0)">🚨 만성 신부전</button>
+          <button class="preset-btn" type="button" onclick="applyPreset(7.40, 100, 32.0)">❄️ 저체온증 시나리오</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>혈액 산성도 (37°C 기준 pH)</span>
+            <span class="control-val" id="val-ph">7.40</span>
+          </div>
+          <input type="range" id="slider-ph" min="7.10" max="7.65" step="0.01" value="7.40" />
+          <div class="help-text">pH 0.1 감소(산증) 시 세포 내 K⁺ 유출로 [K⁺] 약 +0.6 mM 상승</div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>신장 칼륨 배설 기능 (%)</span>
+            <span class="control-val" id="val-renal">100 %</span>
+          </div>
+          <input type="range" id="slider-renal" min="10" max="150" step="5" value="100" />
+          <div class="help-text">100% 정상 기준. 저하 시 체내 축적(+), 과다 시 손실(-)</div>
+        </div>
+
+        <hr class="divider" />
+
+        <h2>🎛️ 2. 센서·물리화학 환경 인자</h2>
+        <div class="sidebar-desc">온도(T)는 네른스트 기울기와 혈액 pH 평형을 동시에 변화시킵니다.</div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>방해 이온 나트륨 [Na⁺]</span>
+            <span class="control-val" id="val-na">140 mM</span>
+          </div>
+          <input type="range" id="slider-na" min="0" max="200" step="5" value="140" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>시료·체액 온도 T</span>
+            <span class="control-val" id="val-temp">37.0 °C</span>
+          </div>
+          <input type="range" id="slider-temp" min="15.0" max="45.0" step="0.5" value="37.0" />
+          <div class="rosenthal-badge" id="rosenthal-info">
+            <b>온도-pH 물리화학 연동 (Rosenthal 계수):</b><br/>
+            37.0°C 기준 pH <b>7.40</b> → 현재 온도(37.0°C) 실제 pH: <b>7.40</b> (ΔpH = 0.000)
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>선택성 계수 (k<sub>K,Na</sub><sup>pot</sup>)</span>
+          </div>
+          <input type="number" id="input-kpot" min="0.0001" max="0.0500" step="0.0005" value="0.0050" />
+        </div>
+
+        <div class="toggle-row">
+          <span>온도-pH 물리화학 연동 (Rosenthal)</span>
+          <input type="checkbox" id="toggle-temp-ph" checked />
+        </div>
+
+        <div class="toggle-row">
+          <span>검량선 X축 로그 스케일 (log₁₀)</span>
+          <input type="checkbox" id="toggle-log" checked />
+        </div>
+      </aside>
+
+      <!-- 메인 콘텐츠 영역 -->
+      <main class="main-grid">
+        <!-- 좌측: 실시간 농도 그래프 + 검량선 비교 그래프 -->
+        <div class="charts-stack">
+          <!-- 상단 차트: 실시간 K+ 이온 농도 추이 -->
+          <section class="card">
+            <div class="section-title">
+              <span>⏱️ 실시간 칼륨 이온 농도 [K⁺] 변화 추적 (최근 40초)</span>
+              <span class="live-badge" id="realtime-clock">t = 0s · 1Hz 샘플링</span>
+            </div>
+
+            <div class="legend-bar">
+              <div class="legend-item"><span class="swatch-line-green"></span>보정 완료 실제 [K⁺] (Nikolsky-Eisenman 역산)</div>
+              <div class="legend-item"><span class="swatch-line-amber"></span>미보정 추정 [K⁺] (단순 Nernst 역산)</div>
+              <div class="legend-item"><span class="swatch-safe"></span>정상 안전 범위 (3.5~5.0 mM)</div>
+            </div>
+
+            <div class="canvas-wrapper realtime">
+              <canvas id="realtimeChart"></canvas>
+            </div>
+          </section>
+
+          <!-- 하단 차트: 전기화학 검량선 (Nernst vs Nikolsky-Eisenman) -->
+          <section class="card">
+            <div class="section-title">
+              <span>📈 실시간 전기화학 검량선 (Nernst vs Nikolsky-Eisenman)</span>
+              <span class="live-badge" id="live-point-badge">작동점 실시간 추적 중</span>
+            </div>
+
+            <div class="legend-bar">
+              <div class="legend-item"><span class="swatch-line-dashed"></span>이상적 네른스트 기준선 (25°C, [Na⁺]=0)</div>
+              <div class="legend-item"><span class="swatch-line-solid"></span>실제 센서 응답 곡선 (T, [Na⁺] 반영)</div>
+              <div class="legend-item"><span class="swatch-safe"></span>정상 안전 범위 (3.5~5.0 mM)</div>
+            </div>
+
+            <div class="canvas-wrapper">
+              <canvas id="nernstChart"></canvas>
+            </div>
+
+            <div class="metrics-3">
+              <div class="metric-box">
+                <div class="metric-label">실시간 측정 전위차 (E<sub>cell</sub>)</div>
+                <div class="metric-value" id="metric-mv">192.45 mV</div>
+                <div class="metric-sub" style="color:#059669;">계면 기전력 실시간 출력</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">현재 네른스트 기울기</div>
+                <div class="metric-value" id="metric-slope">+61.53 mV</div>
+                <div class="metric-sub" style="color:#4b5563;">per decade (2.303RT/F)</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Na⁺ 간섭 전위 오차</div>
+                <div class="metric-value" id="metric-inter">+4.12 mV</div>
+                <div class="metric-sub" id="metric-inter-tag" style="color:#dc2626;">방해 이온 간섭 발생</div>
+              </div>
+            </div>
+
+            <div class="formula-footer">
+              <b>적용 수식:</b> E = E⁰ + (2.303RT/F)·log₁₀([K⁺] + k<sub>K,Na</sub><sup>pot</sup>[Na⁺]) &nbsp;|&nbsp;
+              <b>온도-pH 연동:</b> pH(T) = pH<sub>37°C</sub> − 0.015·(T − 37.0) &nbsp;|&nbsp;
+              <b>α-stat 생리 평형 기준 pH:</b> 7.40 − 0.015·(T − 37.0)
+            </div>
+          </section>
+        </div>
+
+        <!-- 우측: 생리 변동 + 보정 비교 + 안전 판정 -->
+        <section class="card">
+          <div class="section-title">
+            <span>🩺 실시간 생리·온도 연동 및 안전도 판정</span>
+          </div>
+
+          <!-- 1) 온도-pH 및 생리 인자 변동 내역 -->
+          <div class="metrics-3" style="margin-top:0;">
+            <div class="metric-box">
+              <div class="metric-label">현재 온도 유효 pH</div>
+              <div class="metric-value" id="phys-eff-ph">7.40</div>
+              <div class="metric-sub" id="phys-eff-ph-sub" style="color:#059669;">목표 pH: 7.40</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">pH 이탈 K⁺ 이동분</div>
+              <div class="metric-value" id="phys-ph">+0.00 mM</div>
+              <div class="metric-sub" id="phys-ph-sub" style="color:#4b5563;">세포 내·외 평형</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">신장 배설 변동</div>
+              <div class="metric-value" id="phys-renal">+0.00 mM</div>
+              <div class="metric-sub" id="phys-renal-sub" style="color:#4b5563;">정상 배설</div>
+            </div>
+          </div>
+
+          <!-- 2) 보정 전 vs 보정 후 비교 -->
+          <div class="metrics-2">
+            <div class="metric-box" style="background:#fffbeb; border-color:#fde68a;">
+              <div class="metric-label" style="color:#92400e;">보정 전 센서 추정치</div>
+              <div class="metric-value" id="metric-uncomp" style="color:#b45309;">5.21 mM</div>
+              <div class="metric-sub" id="metric-err" style="color:#dc2626;">상대 오차율 24.0%</div>
+            </div>
+            <div class="metric-box" style="background:#dcfce7; border-color:#86efac;">
+              <div class="metric-label" style="color:#166534;">보정 후 최종 농도</div>
+              <div class="metric-value" id="metric-comp" style="color:#15803d;">4.20 mM</div>
+              <div class="metric-sub" style="color:#16a34a;">온도·Na⁺ 보정 완료</div>
+            </div>
+          </div>
+
+          <!-- 3) 대형 Safety / Dangerous 배너 -->
+          <div id="status-banner" class="status-banner status-safe">
+            <div class="status-icon" id="status-icon">✅</div>
+            <div class="status-title" id="status-title">SAFETY</div>
+            <div class="status-sub" id="status-sub">정상 전해질 평형 (Normal Range)</div>
+            <hr class="status-divider" />
+            <div class="status-reading" id="status-reading">4.20 mM &nbsp;|&nbsp; 192.5 mV</div>
+          </div>
+
+          <div id="detail-box" class="detail-box detail-safe"></div>
+          <div id="misdiag-box" class="misdiag-box"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // 국제 표준 물리 상수
+    const R = 8.314462618;
+    const F = 96485.33212;
+    const Z_K = 1;
+    const E0_MV = 150.0;
+    const STD_TEMP_C = 25.0;
+
+    // 인체 생리학 기준 상수
+    const BASELINE_K = 4.2;
+    const NORMAL_PH_37 = 7.40;
+    const NORMAL_TEMP_C = 37.0;
+    const ROSENTHAL_COEFF = -0.015; // 온도 1°C 상승당 혈액 pH 약 -0.015 변화
+    const NORMAL_RENAL = 100.0;
+    const SAFE_MIN = 3.5;
+    const SAFE_MAX = 5.0;
+
+    // 실시간 스트리밍 상태
+    let isRunning = true;
+    let tickSec = 0;
+    const MAX_HISTORY = 40;
+    const historyData = [];
+
+    function randn(std) {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return std * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    /**
+     * 온도와 pH의 물리화학·생리학적 연동 계산
+     * 1. 물리화학 (Rosenthal 계수): 온도 1°C 상승 시 물의 이온화 증가로 혈액 pH 약 0.015 하락
+     *    pH_actual(T) = pH_37 - 0.015 * (T - 37.0)
+     * 2. 생리학 (α-stat 조절): 체온이 변하면 인체의 정상 pH 목표치 역시 동일하게 이동
+     *    pH_target(T) = 7.40 - 0.015 * (T - 37.0)
+     *    따라서 순수한 산-염기 불균형 편차는 (pH_target(T) - pH_actual(T))로 결정됨
+     */
+    function calcPhysiologicalK(bloodPh37, renalPct, tempC, linkTempPh, addNoise = false) {
+      const tempPhDelta = linkTempPh ? ROSENTHAL_COEFF * (tempC - NORMAL_TEMP_C) : 0.0;
+      const actualPhAtT = bloodPh37 + tempPhDelta;
+      const targetPhAtT = NORMAL_PH_37 + tempPhDelta;
+
+      // 목표 pH 대비 실제 pH 편차에 따른 세포 내·외 K+ 이동
+      const phShift = (targetPhAtT - actualPhAtT) * 6.0;
+      const renalShift = ((NORMAL_RENAL - renalPct) / 100.0) * 2.2;
+      const physNoise = addNoise ? randn(0.025) : 0;
+      const trueK = Math.min(12.0, Math.max(1.0, BASELINE_K + phShift + renalShift + physNoise));
+
+      return {
+        trueK,
+        phShift,
+        renalShift,
+        actualPhAtT,
+        targetPhAtT,
+        tempPhDelta
+      };
+    }
+
+    function getNernstSlope(tempC) {
+      const tKelvin = tempC + 273.15;
+      return ((2.303 * R * tKelvin) / (Z_K * F)) * 1000.0;
+    }
+
+    function calcIdealPotential(kConc, tempC = STD_TEMP_C) {
+      const slope = getNernstSlope(tempC);
+      return E0_MV + slope * Math.log10(Math.max(kConc, 1e-6));
+    }
+
+    function calcActualPotential(kConc, naConc, tempC, kPot, addNoise = false) {
+      const slope = getNernstSlope(tempC);
+      const eff = Math.max(kConc + kPot * naConc, 1e-6);
+      const voltNoise = addNoise ? randn(0.15) : 0;
+      return E0_MV + slope * Math.log10(eff) + voltNoise;
+    }
+
+    function estimateUncompensated(eCell) {
+      const stdSlope = getNernstSlope(STD_TEMP_C);
+      return Math.pow(10, (eCell - E0_MV) / stdSlope);
+    }
+
+    function estimateCompensated(eCell, naConc, tempC, kPot) {
+      const slope = getNernstSlope(tempC);
+      const apparent = Math.pow(10, (eCell - E0_MV) / slope);
+      return Math.max(apparent - kPot * naConc, 1e-4);
+    }
+
+    function applyPreset(phVal, renalVal, tempVal) {
+      document.getElementById('slider-ph').value = phVal;
+      document.getElementById('slider-renal').value = renalVal;
+      if (typeof tempVal === 'number') {
+        document.getElementById('slider-temp').value = tempVal;
+      }
+      stepSimulation(false);
+    }
+
+    // 1. 상단 차트: 실시간 [K+] 농도 변화 그래프
+    function drawRealtimeChart() {
+      const canvas = document.getElementById('realtimeChart');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const padL = 54, padR = 22, padT = 18, padB = 36;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      ctx.clearRect(0, 0, W, H);
+
+      const yMin = 1.5;
+      const yMax = 9.5;
+
+      function mapX(idx) {
+        if (historyData.length <= 1) return padL;
+        return padL + (idx / (MAX_HISTORY - 1)) * plotW;
+      }
+
+      function mapY(val) {
+        return padT + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+      }
+
+      // 정상 안전 구간 (3.5 ~ 5.0 mM) 연한 초록 음영
+      const ySafeTop = mapY(SAFE_MAX);
+      const ySafeBot = mapY(SAFE_MIN);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+      ctx.fillRect(padL, ySafeTop, plotW, ySafeBot - ySafeTop);
+
+      // 안전 기준선 점선
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(5, 150, 105, 0.65)';
+      ctx.lineWidth = 1.2;
+      [SAFE_MAX, SAFE_MIN].forEach(v => {
+        const py = mapY(v);
+        ctx.beginPath();
+        ctx.moveTo(padL, py);
+        ctx.lineTo(padL + plotW, py);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Y축 그리드
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#475569';
+      ctx.font = '11px Malgun Gothic, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      for (let yVal = 2.0; yVal <= 9.0; yVal += 1.0) {
+        const py = mapY(yVal);
+        ctx.beginPath();
+        ctx.moveTo(padL, py);
+        ctx.lineTo(padL + plotW, py);
+        ctx.stroke();
+        ctx.fillText(yVal.toFixed(1) + ' mM', padL - 7, py);
+      }
+
+      // X축 시간 눈금
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      if (historyData.length > 0) {
+        const step = Math.max(1, Math.floor(historyData.length / 6));
+        for (let i = 0; i < historyData.length; i += step) {
+          const px = mapX(i);
+          ctx.beginPath();
+          ctx.moveTo(px, padT);
+          ctx.lineTo(px, padT + plotH);
+          ctx.stroke();
+          ctx.fillText(`${historyData[i].t}s`, px, padT + plotH + 7);
+        }
+      }
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      if (historyData.length === 0) return;
+
+      // 미보정 추정 농도 곡선 (주황 점선)
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      historyData.forEach((pt, idx) => {
+        const px = mapX(idx);
+        const py = mapY(Math.min(yMax, Math.max(yMin, pt.uncomp)));
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // 보정 완료 실제 농도 곡선 (에메랄드 그린 실선)
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      historyData.forEach((pt, idx) => {
+        const px = mapX(idx);
+        const py = mapY(Math.min(yMax, Math.max(yMin, pt.comp)));
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // 데이터 포인트 마커
+      historyData.forEach((pt, idx) => {
+        const px = mapX(idx);
+        const py = mapY(Math.min(yMax, Math.max(yMin, pt.comp)));
+        const danger = pt.comp < SAFE_MIN || pt.comp > SAFE_MAX;
+        ctx.fillStyle = danger ? '#dc2626' : '#059669';
+        ctx.beginPath();
+        ctx.arc(px, py, idx === historyData.length - 1 ? 5.2 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        if (idx === historyData.length - 1) {
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        }
+      });
+    }
+
+    // 2. 하단 차트: 네른스트 vs 니콜스키-아이젠만 검량선 그래프
+    function drawNernstChart(trueK, naConc, tempC, kPot, isLog, isSafe, eActual) {
+      const canvas = document.getElementById('nernstChart');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const padL = 62, padR = 24, padT = 20, padB = 42;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      ctx.clearRect(0, 0, W, H);
+
+      const kMin = 1.0;
+      const kMax = 12.0;
+      const yMin = 140.0;
+      const yMax = 225.0;
+
+      function mapX(k) {
+        if (isLog) {
+          const lMin = Math.log10(kMin);
+          const lMax = Math.log10(kMax);
+          return padL + ((Math.log10(k) - lMin) / (lMax - lMin)) * plotW;
+        } else {
+          return padL + ((k - kMin) / (kMax - kMin)) * plotW;
+        }
+      }
+
+      function mapY(e) {
+        return padT + plotH - ((e - yMin) / (yMax - yMin)) * plotH;
+      }
+
+      // 1. 정상 안전 구간 (3.5 ~ 5.0 mM) 초록색 배경 음영
+      const xSafe1 = mapX(SAFE_MIN);
+      const xSafe2 = mapX(SAFE_MAX);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+      ctx.fillRect(xSafe1, padT, xSafe2 - xSafe1, plotH);
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(5, 150, 105, 0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(xSafe1, padT);
+      ctx.lineTo(xSafe1, padT + plotH);
+      ctx.moveTo(xSafe2, padT);
+      ctx.lineTo(xSafe2, padT + plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. 그리드 및 눈금
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#475569';
+      ctx.font = '11px Malgun Gothic, sans-serif';
+
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let yVal = 145; yVal <= 225; yVal += 15) {
+        const py = mapY(yVal);
+        ctx.beginPath();
+        ctx.moveTo(padL, py);
+        ctx.lineTo(padL + plotW, py);
+        ctx.stroke();
+        ctx.fillText(yVal + ' mV', padL - 8, py);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const xTicks = isLog ? [1, 1.5, 2, 2.5, 3.5, 5, 7, 10, 12] : [1, 2, 3.5, 5, 6.5, 8, 9.5, 11, 12];
+      xTicks.forEach(xt => {
+        const px = mapX(xt);
+        ctx.beginPath();
+        ctx.moveTo(px, padT);
+        ctx.lineTo(px, padT + plotH);
+        ctx.stroke();
+        ctx.fillText(xt.toString(), px, padT + plotH + 7);
+      });
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11.5px Malgun Gothic, sans-serif';
+      ctx.fillText(isLog ? '실제 칼륨 이온 농도 [K⁺] (mM) [Log₁₀ Scale]' : '실제 칼륨 이온 농도 [K⁺] (mM) [Linear Scale]', padL + plotW / 2, H - 15);
+
+      ctx.save();
+      ctx.translate(16, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('계면 전위차 E_cell (mV)', 0, 0);
+      ctx.restore();
+
+      const steps = 240;
+      const kSamples = [];
+      for (let i = 0; i <= steps; i++) {
+        if (isLog) {
+          const logVal = Math.log10(kMin) + (i / steps) * (Math.log10(kMax) - Math.log10(kMin));
+          kSamples.push(Math.pow(10, logVal));
+        } else {
+          kSamples.push(kMin + (i / steps) * (kMax - kMin));
+        }
+      }
+
+      // 3. 이상적 네른스트 기준선 (점선)
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      kSamples.forEach((k, idx) => {
+        const px = mapX(k);
+        const py = mapY(calcIdealPotential(k, STD_TEMP_C));
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. 니콜스키-아이젠만 실제 센서 응답 곡선 (파란 실선)
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      kSamples.forEach((k, idx) => {
+        const px = mapX(k);
+        const py = mapY(calcActualPotential(k, naConc, tempC, kPot, false));
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // 5. 실시간 작동 포인트 십자 가이드선 및 마커
+      const curX = mapX(trueK);
+      const curY = mapY(eActual);
+      const dotColor = isSafe ? '#059669' : '#dc2626';
+
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = dotColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(curX, padT + plotH);
+      ctx.lineTo(curX, curY);
+      ctx.lineTo(padL, curY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 외곽 파동 링
+      ctx.beginPath();
+      ctx.arc(curX, curY, 11.5, 0, Math.PI * 2);
+      ctx.fillStyle = isSafe ? 'rgba(5, 150, 105, 0.22)' : 'rgba(220, 38, 38, 0.22)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(curX, curY, 7, 0, Math.PI * 2);
+      ctx.fillStyle = dotColor;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      const labelText = `[K⁺]=${trueK.toFixed(2)} mM (${eActual.toFixed(1)} mV)`;
+      ctx.font = 'bold 11.5px Malgun Gothic, sans-serif';
+      const textW = ctx.measureText(labelText).width;
+      let boxX = curX + 12;
+      if (boxX + textW + 12 > padL + plotW) {
+        boxX = curX - textW - 22;
+      }
+      let boxY = curY - 24;
+      if (boxY < padT + 4) boxY = curY + 10;
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = dotColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, textW + 12, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = dotColor;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, boxX + 6, boxY + 11);
+    }
+
+    function stepSimulation(advanceTime = true) {
+      const bloodPh37 = parseFloat(document.getElementById('slider-ph').value);
+      const renalPct = parseFloat(document.getElementById('slider-renal').value);
+      const naConc = parseFloat(document.getElementById('slider-na').value);
+      const tempC = parseFloat(document.getElementById('slider-temp').value);
+      const kPot = Math.max(0.0001, parseFloat(document.getElementById('input-kpot').value) || 0.005);
+      const isLog = document.getElementById('toggle-log').checked;
+      const linkTempPh = document.getElementById('toggle-temp-ph').checked;
+
+      document.getElementById('val-ph').textContent = bloodPh37.toFixed(2);
+      document.getElementById('val-renal').textContent = `${renalPct.toFixed(0)} %`;
+      document.getElementById('val-na').textContent = `${naConc.toFixed(0)} mM`;
+      document.getElementById('val-temp').textContent = `${tempC.toFixed(1)} °C`;
+
+      // 1) 온도-pH 연동 및 생리 인자 기반 실제 농도 계산
+      const {
+        trueK,
+        phShift,
+        renalShift,
+        actualPhAtT,
+        targetPhAtT,
+        tempPhDelta
+      } = calcPhysiologicalK(bloodPh37, renalPct, tempC, linkTempPh, advanceTime);
+
+      const rosenthalBox = document.getElementById('rosenthal-info');
+      if (linkTempPh) {
+        rosenthalBox.innerHTML = `<b>온도-pH 물리화학 연동 (Rosenthal 계수):</b><br/>37.0°C 기준 pH <b>${bloodPh37.toFixed(2)}</b> → ${tempC.toFixed(1)}°C 유효 pH: <b>${actualPhAtT.toFixed(3)}</b> (ΔpH = ${tempPhDelta >= 0 ? '+' : ''}${tempPhDelta.toFixed(3)})`;
+      } else {
+        rosenthalBox.innerHTML = `<b>온도-pH 연동 OFF (독립 변수 모드):</b><br/>온도 변화와 무관하게 혈액 pH를 <b>${bloodPh37.toFixed(2)}</b>로 고정하여 순수 열역학 기울기만 관찰합니다.`;
+      }
+
+      document.getElementById('phys-eff-ph').textContent = actualPhAtT.toFixed(2);
+      document.getElementById('phys-eff-ph-sub').textContent = `α-stat 정상 목표: ${targetPhAtT.toFixed(2)}`;
+
+      document.getElementById('phys-ph').textContent = `${phShift >= 0 ? '+' : ''}${phShift.toFixed(2)} mM`;
+      const phSub = document.getElementById('phys-ph-sub');
+      if (phShift > 0.05) {
+        phSub.textContent = '산증 → 세포 외 유출';
+        phSub.style.color = '#dc2626';
+      } else if (phShift < -0.05) {
+        phSub.textContent = '알칼리 → 세포 내 유입';
+        phSub.style.color = '#2563eb';
+      } else {
+        phSub.textContent = '세포 내·외 평형';
+        phSub.style.color = '#4b5563';
+      }
+
+      document.getElementById('phys-renal').textContent = `${renalShift >= 0 ? '+' : ''}${renalShift.toFixed(2)} mM`;
+      const renalSub = document.getElementById('phys-renal-sub');
+      if (renalShift > 0.05) {
+        renalSub.textContent = '배설 저하 → 체내 축적';
+        renalSub.style.color = '#dc2626';
+      } else if (renalShift < -0.05) {
+        renalSub.textContent = '과배설 → 체내 손실';
+        renalSub.style.color = '#2563eb';
+      } else {
+        renalSub.textContent = '정상 배설 균형';
+        renalSub.style.color = '#4b5563';
+      }
+
+      // 2) 전기화학 연산
+      const slope = getNernstSlope(tempC);
+      const eActual = calcActualPotential(trueK, naConc, tempC, kPot, advanceTime);
+      const eIdealSameT = calcIdealPotential(trueK, tempC);
+      const naInterMv = eActual - eIdealSameT;
+
+      const kUncomp = estimateUncompensated(eActual);
+      const kComp = estimateCompensated(eActual, naConc, tempC, kPot);
+      const errPct = (Math.abs(kUncomp - trueK) / trueK) * 100.0;
+
+      // 실시간 히스토리 업데이트
+      if (advanceTime) {
+        tickSec += 1;
+        historyData.push({ t: tickSec, comp: kComp, uncomp: kUncomp });
+        if (historyData.length > MAX_HISTORY) historyData.shift();
+      } else if (historyData.length > 0) {
+        historyData[historyData.length - 1].comp = kComp;
+        historyData[historyData.length - 1].uncomp = kUncomp;
+      }
+
+      document.getElementById('realtime-clock').textContent = `t = ${tickSec}s · ${isRunning ? '1Hz 실시간 분석 중' : '일시정지'}`;
+      document.getElementById('live-point-badge').textContent = `현재 작동점: ${kComp.toFixed(2)} mM / ${eActual.toFixed(1)} mV`;
+
+      document.getElementById('metric-mv').textContent = `${eActual.toFixed(2)} mV`;
+      document.getElementById('metric-slope').textContent = `+${slope.toFixed(2)} mV`;
+      document.getElementById('metric-inter').textContent = `+${naInterMv.toFixed(2)} mV`;
+
+      const interTag = document.getElementById('metric-inter-tag');
+      if (naInterMv > 0.5) {
+        interTag.textContent = '방해 이온 간섭 발생';
+        interTag.style.color = '#dc2626';
+      } else {
+        interTag.textContent = '간섭 영향 미미';
+        interTag.style.color = '#059669';
+      }
+
+      document.getElementById('metric-uncomp').textContent = `${kUncomp.toFixed(2)} mM`;
+      document.getElementById('metric-err').textContent = `상대 오차율 ${errPct.toFixed(1)}%`;
+      document.getElementById('metric-comp').textContent = `${kComp.toFixed(2)} mM`;
+
+      // 3) Safety / Dangerous 판정
+      const isSafe = kComp >= SAFE_MIN && kComp <= SAFE_MAX;
+      const banner = document.getElementById('status-banner');
+      const icon = document.getElementById('status-icon');
+      const title = document.getElementById('status-title');
+      const sub = document.getElementById('status-sub');
+      const reading = document.getElementById('status-reading');
+      const detailBox = document.getElementById('detail-box');
+
+      reading.innerHTML = `${kComp.toFixed(2)} mM &nbsp;|&nbsp; ${eActual.toFixed(1)} mV`;
+
+      if (kComp < SAFE_MIN) {
+        banner.className = 'status-banner status-danger';
+        icon.textContent = '🚨';
+        title.textContent = 'DANGEROUS';
+        sub.textContent = '저칼륨혈증 위험 (Hypokalemia)';
+        detailBox.className = 'detail-box detail-danger';
+        detailBox.innerHTML = `보정된 혈중 칼륨 농도(<b>${kComp.toFixed(2)} mM</b>)가 정상 하한치(<b>3.5 mM</b>) 미만입니다.<br>• <b>원인:</b> ${tempC.toFixed(1)}°C 유효 pH(${actualPhAtT.toFixed(2)}, 목표 ${targetPhAtT.toFixed(2)}) 및 신장 배설률(${renalPct}%) 변동<br>• <b>생리적 위험:</b> 세포막 과분극으로 인한 골격근 마비 및 심실 부정맥 위험`;
+      } else if (kComp > SAFE_MAX) {
+        banner.className = 'status-banner status-danger';
+        icon.textContent = '🚨';
+        title.textContent = 'DANGEROUS';
+        sub.textContent = '고칼륨혈증 위험 (Hyperkalemia)';
+        detailBox.className = 'detail-box detail-danger';
+        detailBox.innerHTML = `보정된 혈중 칼륨 농도(<b>${kComp.toFixed(2)} mM</b>)가 정상 상한치(<b>5.0 mM</b>)를 초과했습니다.<br>• <b>원인:</b> ${tempC.toFixed(1)}°C 유효 pH(${actualPhAtT.toFixed(2)}, 목표 ${targetPhAtT.toFixed(2)}) 및 신장 배설률(${renalPct}%) 변동<br>• <b>생리적 위험:</b> 심근 안정막 전위 붕괴로 인한 심장 전도 차단 및 심정지 위험`;
+      } else {
+        banner.className = 'status-banner status-safe';
+        icon.textContent = '✅';
+        title.textContent = 'SAFETY';
+        sub.textContent = '정상 전해질 평형 (Normal Range)';
+        detailBox.className = 'detail-box detail-safe';
+        detailBox.innerHTML = `보정된 혈중 칼륨 농도(<b>${kComp.toFixed(2)} mM</b>)가 체내 정상 범위(<b>3.5 ~ 5.0 mM</b>) 내에 있습니다.<br>• <b>온도-pH 평형:</b> ${tempC.toFixed(1)}°C에서 유효 pH(${actualPhAtT.toFixed(2)})가 α-stat 정상 목표(${targetPhAtT.toFixed(2)})와 조화를 이루며 안정 유지`;
+      }
+
+      const uncompSafe = kUncomp >= SAFE_MIN && kUncomp <= SAFE_MAX;
+      const misdiagBox = document.getElementById('misdiag-box');
+      if (isSafe !== uncompSafe) {
+        misdiagBox.style.display = 'block';
+        misdiagBox.innerHTML = `⚠️ <b>보정 알고리즘 검증:</b> 온도(${tempC}°C)와 Na⁺(${naConc.toFixed(0)} mM) 간섭을 보정하지 않았다면 <b>${kUncomp.toFixed(2)} mM</b>로 측정되어 <b>${uncompSafe ? 'SAFETY' : 'DANGEROUS'}</b>로 오진단될 뻔했습니다.`;
+      } else {
+        misdiagBox.style.display = 'none';
+      }
+
+      drawRealtimeChart();
+      drawNernstChart(trueK, naConc, tempC, kPot, isLog, isSafe, eActual);
+    }
+
+    ['slider-ph', 'slider-renal', 'slider-na', 'slider-temp', 'input-kpot', 'toggle-log', 'toggle-temp-ph'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => stepSimulation(false));
+      document.getElementById(id).addEventListener('change', () => stepSimulation(false));
+    });
+
+    const liveToggleBtn = document.getElementById('liveToggleBtn');
+    const liveToggleText = document.getElementById('liveToggleText');
+    liveToggleBtn.addEventListener('click', () => {
+      isRunning = !isRunning;
+      liveToggleBtn.classList.toggle('active', isRunning);
+      liveToggleText.textContent = isRunning ? '실시간 스트리밍 ON' : '실시간 스트리밍 PAUSED';
+      stepSimulation(false);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      document.getElementById('slider-ph').value = 7.40;
+      document.getElementById('slider-renal').value = 100;
+      document.getElementById('slider-na').value = 140;
+      document.getElementById('slider-temp').value = 37.0;
+      document.getElementById('input-kpot').value = 0.0050;
+      document.getElementById('toggle-temp-ph').checked = true;
+      stepSimulation(false);
+    });
+
+    window.addEventListener('resize', () => stepSimulation(false));
+
+    // 초기 8초 분량 시드 데이터 생성 후 1초 간격 실시간 스트리밍
+    for (let i = 0; i < 8; i++) {
+      stepSimulation(true);
+    }
+    setInterval(() => {
+      if (isRunning) {
+        stepSimulation(true);
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
